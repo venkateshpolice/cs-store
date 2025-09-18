@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+  <title>Virtual Store</title>
+</head>
+
+<body>
+  <button class="fullscreen-btn" onclick="toggleFullscreen()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+      <path d="M1 1h5v1H2v4H1V1zm14 0v5h-1V2h-4V1h5zM1 14v-5h1v4h4v1H1zm14-5v5h-5v-1h4v-4h1z" />
+    </svg>
+  </button>
+  <script>
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.error(`Error attempting to enable fullscreen mode: ${err.message}`);
+        });
+      } else {
+        document.exitFullscreen();
+      }
+    }
+  </script>
+  <div class="pageloader" id="pageLoader"></div>
+
+  <div id="app"></div>
+  <div class="navigtor">
+    <div class="navigator-back btn"> &#8592; </div>
+    <div class="navigator-text btn"> Next</div>
+    <div class="navigator-next btn"> &#8594; </div>
+  </div>
+
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal()"></div>
+  <div class="product-modal" id="productModal">
+    <div class="loader-container">
+      <div class="loader"></div>
+    </div>
+    <div class="modal-header">
+      <button class="close-btn" onclick="closeModal()">×</button>
+      <div class="brand-title" id="StoreName">Creig Shelly</div>
+    </div>
+    <div class="product-content">
+      <!-- <div class="iframe-container">
+        <iframe 
+          id="productIframe"
+          src="" 
+          frameborder="0" 
+          width="100%" 
+          height="1000px" 
+          allowfullscreen>
+        </iframe>
+      </div> -->
+
+
+
+      <div class="container">
+        <!-- Gallery -->
+        <div class="gallery" id="gallery-div">
+
+          <div class="thumbnail-list" id="thumbnails"></div>
+          <div style="display:flex; flex-direction:column; align-items:center;">
+
+            <img id="mainImage" class="main-image" src="" alt="Product Image">
+            <model-viewer alt="A 3D model" auto-rotate camera-controls shadow-intensity="1" id="viewer">
+            </model-viewer>
+            <button id="toggle3d" onclick="toggleModelView()" class="toggle-3d-btn">SHOW 3D
+            </button>
+          </div>
+
+        </div>
+        <!-- 3D Model View Button -->
+
+
+
+
+        <script>
+          function toggleModelView() {
+            const modelViewer = document.querySelector("model-viewer");
+            const viewer = document.getElementById("viewer");
+            const btn = document.getElementById("toggle3d");
+
+            const gallery = document.getElementById("mainImage");
+            const is3DVisible = viewer.style.display === "block";
+            viewer.style.display = is3DVisible ? "none" : "block";
+            btn.textContent = is3DVisible ? "SHOW 3D" : "Hide 3D";
+            gallery.style.display = is3DVisible ? "block" : "none";
+
+            if (!is3DVisible && modelViewer) {
+              //modelViewer.src = "https://s3.ap-south-1.amazonaws.com/plugxrassets/uploads/webar/V757TQ/model.glb?a=vOZmH";
+              modelViewer.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+
+
+
+          }
+        </script>
+
+        <!-- Details -->
+        <div class="details">
+          <h2 id="productName"></h2>
+          <div class="price" id="productPrice"></div>
+          <div class="description" id="productDescription"></div>
+          <span class="see-more" id="toggleBtn">Show More</span>
+
+          <div class="attributes" id="attributes"></div>
+          <div class="stock" id="stockInfo"></div>
+          <div>SKU: <span id="sku"></span></div>
+
+          <div class="quantity">
+            <button onclick="updateQuantity(-1)">-</button>
+            <input type="number" id="quantityInput" value="1" min="1">
+            <button onclick="updateQuantity(1)">+</button>
+          </div>
+
+          <div class="buttons">
+            <button class="buy-now">BUY NOW</button>
+            <button class="add-to-cart">ADD TO CART</button>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        async function fetchProduct() {
+          try {
+            const response = await fetch("https://devapi.evokemarketplace.com/api/product/getProductByID/241203003");
+            const result = await response.json();
+
+            if (result.status === "success") {
+              renderProduct(result.data);
+            } else {
+              console.error("API error:", result.message);
+            }
+          } catch (error) {
+            console.error("Error fetching product:", error);
+          }
+        }
+
+        function renderProduct(data) {
+          const product = data.ProductDetails;
+          const attributes = data.Attributes;
+          const photos = data.PhotosAndVideos;
+
+          document.getElementById("productName").innerText = product.ProductName;
+          document.getElementById("productPrice").innerText = `$ ${product.PriceInUSD}`;
+          document.getElementById("productDescription").innerText = product.ProductDescription;
+          document.getElementById("sku").innerText = product.ProductSKU;
+          document.getElementById("stockInfo").innerText = `In Stock: ${product.ProductStockQuantity}`;
+
+          const mainImage = document.getElementById("mainImage");
+          mainImage.src = photos[0]?.ImageMapPath || "https://via.placeholder.com/400";
+
+          const thumbnails = document.getElementById("thumbnails");
+          thumbnails.innerHTML = "";
+          photos.forEach(photo => {
+            const img = document.createElement("img");
+            img.src = photo.ImageMapPath;
+            img.onclick = () => {
+              mainImage.src = photo.ImageMapPath;
+            };
+            thumbnails.appendChild(img);
+          });
+
+          const attrDiv = document.getElementById("attributes");
+          attrDiv.innerHTML = "";
+          attributes.forEach(attr => {
+            const div = document.createElement("div");
+            div.innerText = `${attr.CategoryAttributeName}: ${attr.CategoryAttributeValues}`;
+            attrDiv.appendChild(div);
+          });
+        }
+
+        function enableDescriptionToggle() {
+          const desc = document.getElementById("productDescription");
+          const toggleBtn = document.getElementById("toggleBtn");
+
+          if (desc.scrollHeight > 60) {
+            toggleBtn.style.display = "inline-block"; // show button only if text is long
+          }
+
+          toggleBtn.addEventListener("click", () => {
+            desc.classList.toggle("expanded");
+            toggleBtn.textContent = desc.classList.contains("expanded")
+              ? "Show Less"
+              : "Show More";
+          });
+        }
+        enableDescriptionToggle();
+
+        function updateQuantity(change) {
+          const input = document.getElementById("quantityInput");
+          let value = parseInt(input.value) || 1;
+          value += change;
+          if (value < 1) value = 1;
+          input.value = value;
+        }
+
+        function addToCart() {
+          const name = document.getElementById("productName").textContent;
+          const price = document.getElementById("productPrice").textContent;
+          const quantity = document.getElementById("quantityInput").value;
+          alert(`✅ Added ${quantity} x ${name} (${price}) to cart!`);
+        }
+
+        function buyNow() {
+          const name = document.getElementById("productName").textContent;
+          alert(`🛒 Proceeding to checkout for: ${name}`);
+        }
+
+
+      </script>
+
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+
+  <script>
+
+    function closeModal() {
+      document.getElementById("modalOverlay").classList.remove("active");
+      document.getElementById("productModal").classList.remove("active");
+      document.body.style.overflow = "auto";
+    }
+    document.querySelectorAll(".thumbnail").forEach((thumb) => {
+      thumb.addEventListener("click", function () {
+        document.querySelectorAll(".thumbnail").forEach((t) => t.classList.remove("active"));
+        this.classList.add("active");
+        document.getElementById("mainImage").src = this.src;
+      });
+    });
+
+    // Variant selector
+    document.querySelectorAll(".variant-btn").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll(".variant-btn").forEach((b) => b.classList.remove("active"));
+        this.classList.add("active");
+      });
+    });
+  </script>
+</body>
+
+</html>
